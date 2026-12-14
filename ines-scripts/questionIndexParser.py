@@ -58,7 +58,13 @@ def create_question_items(question_index_file, survey_options):
     Return the question items by survey
     """
     wxl_data = pd.ExcelFile(question_index_file)
-    survey_ids = [entry["id"] for entry in survey_options if "id" in entry]
+    # Survey ids double as file names, so they must be valid on every OS (no "*" or ":").
+    # When the question index column header differs from the id, it is given as "wxlColumn".
+    survey_id_by_column = {
+        entry.get("wxlColumn", entry["id"]): entry["id"]
+        for entry in survey_options if "id" in entry
+    }
+    survey_ids = list(survey_id_by_column.values())
     category_sheets = [sheet for sheet in wxl_data.sheet_names if sheet not in ["סופי סופי", "איחוד שאלות", "הערות כלליות"]]
 
     # Initialize the questionItems dictionary
@@ -79,9 +85,9 @@ def create_question_items(question_index_file, survey_options):
 
             # Process only relevant survey columns
             for [col, orig_col] in [
-                [str(orig_col).strip(), orig_col] 
-                for orig_col in columns 
-                if str(orig_col).strip() in survey_ids
+                [survey_id_by_column[str(orig_col).strip()], orig_col]
+                for orig_col in columns
+                if str(orig_col).strip() in survey_id_by_column
             ]:
                 question_survey_id = row[orig_col]
 
