@@ -3,7 +3,7 @@ export type QuestionType = "demography" | "category";
 export interface QuestionItem {
     id: string;
     questionHebrewDescription: string;
-    englishDescription: string
+    englishDescription: string | null
     questionSurveyId: string;
     type: QuestionType;
     disabled?: boolean;

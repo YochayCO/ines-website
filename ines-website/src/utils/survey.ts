@@ -33,6 +33,18 @@ async function getSurveyMetaById(id: string): Promise<SurveyMeta> {
     return { ...(meta as SurveyMetaBase), questionItems: questionItems as QuestionItem[] };
 }
 
+// Some question items have no answers at all in the survey data (e.g. 18 in
+// 1988-panel). Selecting one plots an empty graph with 0 responses, so show them
+// as disabled in the question dropdowns instead.
+export function disableEmptyQuestions(questionItems: QuestionItem[], data: SurveyRows): QuestionItem[] {
+    return questionItems.map((item) => {
+        if (item.disabled) return item
+
+        const hasAnswers = data.some((row) => isCellAValidAnswer(row[item.questionSurveyId]))
+        return hasAnswers ? item : { ...item, disabled: true }
+    })
+}
+
 export async function fetchSurvey(surveyId: string): Promise<Survey | null> {
     if (!surveyId) return Promise.reject('Invalid surveyId')
 
@@ -44,7 +56,7 @@ export async function fetchSurvey(surveyId: string): Promise<Survey | null> {
         ])
 
         const data = dataRes as SurveyRows
-        const meta = metaRes
+        const meta = { ...metaRes, questionItems: disableEmptyQuestions(metaRes.questionItems, data) }
         return Promise.resolve({ data, meta })
     } catch (error) {
         console.error(error)
@@ -97,6 +109,13 @@ export function getBarGraphAnswers({ survey, x: xQuestionItem }: SmartBarPlotPro
     return Array.from(xSet).sort(sortByRate);
 }
 
-export function getQuestionTitle(englishDescription: string, hebrewDescription: string): string {
-    return `${englishDescription} / ${hebrewDescription}`
+// Some question items have no English (or Hebrew) description: show whichever exists.
+export function getQuestionTitle(
+    englishDescription: string | null | undefined,
+    hebrewDescription: string | null | undefined,
+): string {
+    return [englishDescription, hebrewDescription]
+        .map((description) => description?.trim())
+        .filter(Boolean)
+        .join(' / ')
 }

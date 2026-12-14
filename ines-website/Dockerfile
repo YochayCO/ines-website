@@ -18,6 +18,11 @@ RUN --mount=type=bind,source=package.json,target=package.json \
 # Copy the rest of the source files into the image.
 COPY --link . .
 
+# Optional base URL for assets and data. Leave unset for the production build
+# (https://socsci5.tau.ac.il/playground/); set it to "/" for a self-contained
+# local image: podman build --build-arg VITE_BASE_URL=/ ...
+ARG VITE_BASE_URL
+
 # Run the build script.
 RUN npm run build
 
