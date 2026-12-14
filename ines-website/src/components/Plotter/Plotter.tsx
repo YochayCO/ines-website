@@ -7,7 +7,7 @@ import './Plotter.css'
 
 function Plotter() {
   const [view, setView] = useState<'single' | 'multi'>('single');
-  const isProduction = window.location.href.startsWith('https://socsci4.tau.ac.il/playground');
+  const isProduction = window.location.href.startsWith('https://socsci5.tau.ac.il/playground');
 
   return (
     <Box>

@@ -89,7 +89,7 @@ The application processes three main types of survey data:
        "weightName": "weight_key"
      },
      "sectorFieldName": "sector_field_id",
-     "dataLink": "https://socsci4.tau.ac.il/mu2/ines/data/our-data/"
+     "dataLink": "https://socsci5.tau.ac.il/mu2/ines/data/our-data/"
    }
    ```
 

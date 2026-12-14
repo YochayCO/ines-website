@@ -169,7 +169,7 @@ def parse_codebook(file_path):
 
 
 if __name__ == "__main__":
-    codebooks_url_base = "https://socsci4.tau.ac.il/mu2/ines/wp-content/uploads/sites/4/2023/06/"
+    codebooks_url_base = "https://socsci5.tau.ac.il/mu2/ines/wp-content/uploads/sites/4/2023/06/"
     question_index_file = "/home/yochayc/INES/playground/question_index.xlsx"
     survey_options_filename = "/home/yochayc/INES/ines-website/src/assets/surveyOptions.json"
     codebooks_folder = "/home/yochayc/INES/playground/codebooks"

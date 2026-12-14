@@ -90,7 +90,7 @@ alwaysApply: false
         "weightName": "weight_key" // May be 0 or more weights in this dictionary
     },
     "sectorFieldName": "sector_field_id", // optional
-    "dataLink": "https://socsci4.tau.ac.il/mu2/ines/data/our-data/#carousel_ff67" // link for human users to the origin data that is available in the website
+    "dataLink": "https://socsci5.tau.ac.il/mu2/ines/data/our-data/#carousel_ff67" // link for human users to the origin data that is available in the website
 }```
 - surveys_data: csv files with the surveys data
 - question_items: arrays of question instances in the format: ```[
