@@ -1,130 +1,66 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { FormControlLabel, FormGroup, Switch, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { BarGraphDatum, BubbleGraphSerie, SmartGraphProps } from '../../types/graph';
-import { WeightName } from '../../types/survey';
-import { getBarGraphData } from '../../utils/barGraph';
-import { getBubbleGraphData } from '../../utils/bubbleGraph';
-import BarPlot from '../BarPlot/BarPlot';
-import BubblePlot from '../BubblePlot/BubblePlot';
+import { ReactNode } from 'react';
+import { GraphCommons } from '../../hooks/useGraphCommons';
+import useScreenshotHandler from '../../hooks/useScreenshotHandler';
+import { GraphMeta } from '../../types/graph';
+import { QuestionItem, SurveyMeta } from '../../types/survey';
 import { columnsNoOverlapMessage, noResultDefaultMessage, sectorNoResultMessage } from './EmptyChartMessages';
+import GraphHeader from './GraphHeader';
+import GraphFooter from './GraphFooter';
+import ScreenshotButton from '../ScreenshotButton/ScreenshotButton';
 
 import './SmartChart.css'
 
-// A smart component that wraps all possible plots
-export default function SmartChart ({ survey, x, y }: SmartGraphProps) {
-    const [isSpecialVisible, setSpecialVisible] = useState(true)
-    const [weightName, setWeightName] = useState<WeightName>('all')
-    const [hiddenAnswers, setHiddenAnswers] = useState<string[]>([])
+interface SmartChartProps {
+    children: ReactNode;
+    surveyMeta: SurveyMeta;
+    x: QuestionItem;
+    y?: QuestionItem; 
+    chartType: 'bar' | 'bubble';
+    graphMeta: GraphMeta;
+    isGraphEmpty: boolean;
+    graphCommons: GraphCommons;
+}
 
-    useEffect(() => {
-        setHiddenAnswers([])
-    }, [survey, x, y, isSpecialVisible])
+// A hoc to wrap the graph
+const SmartChart = ({ children, surveyMeta, chartType, graphMeta, isGraphEmpty, graphCommons }: SmartChartProps) => {
+    const { exportGraph, exportButtonRef, graphRef } = useScreenshotHandler()
+    const { numOfEffectiveResponses } = graphMeta
 
-    const handleSpecialToggle = () => setSpecialVisible((currVisibility) => !currVisibility)
-    const handleWeightNameChange = (_event: React.MouseEvent<HTMLElement>, wName: WeightName) => setWeightName(wName)
-    const handleXAnswerClick = (ans: string) => {
-        if (hiddenAnswers.includes(ans)) {
-            const newHiddenAnswers = hiddenAnswers.filter(a => a !== ans)
-            setHiddenAnswers(newHiddenAnswers)
-        } else {
-            setHiddenAnswers(hiddenAnswers.concat(ans))
-        }
-    }
-    
-    const { graphData, effectiveResponses } = useMemo(() => {
-        const options = { isSpecialVisible, hiddenAnswers, weightName }
+    const isColumnsNoOverlap = (chartType === 'bubble' && isGraphEmpty)
 
-        if (y) return getBubbleGraphData({ survey, x, y }, options)
-        return getBarGraphData({ survey, x }, options)
-    }, [survey, x, y, isSpecialVisible, hiddenAnswers, weightName])
+    const smartPlot = isColumnsNoOverlap ? null : children
 
-    const toggleButton = (
-        <FormGroup className='toggle-button'>
-            <FormControlLabel 
-                label={`Include "Don't know" answers`}
-                control={(
-                    <Switch onChange={handleSpecialToggle} checked={isSpecialVisible} />
-                )}
-            />
-        </FormGroup>
-    )
-
-    const weightNameMenu = (
-        <div className='weight-toggler'>
-            Sector:
-            <ToggleButtonGroup
-                className='sector-select-group'
-                color="primary"
-                value={weightName}
-                exclusive
-                onChange={handleWeightNameChange}
-                aria-label="Weight select"
-            >
-                <ToggleButton
-                    value="arabs"
-                    disabled={!survey.meta.weights?.arabs || !survey.meta.sectorFieldName}
-                >Arabs</ToggleButton>
-                <ToggleButton value="all">All</ToggleButton>
-                <ToggleButton
-                    value="jews"
-                    disabled={!survey.meta.weights?.jews || !survey.meta.sectorFieldName}
-                >Jews</ToggleButton>
-            </ToggleButtonGroup>
-        </div>
-    )
-
-    const effectiveResponsesIndicator = (
-        <div className='responses-sum-container'>
-            # of Responses:<div className='responses-sum'>{effectiveResponses}</div>
-        </div>
-    )
-
-    let smartPlot: ReactNode
-    
-    if (!effectiveResponses) {
+    let warningMessage = null
+    if (!numOfEffectiveResponses) {
         // This is almost definitely a case of no-overlap between the two selected columns
-        if (y && !graphData.length) {
-            smartPlot = columnsNoOverlapMessage
+        if (isColumnsNoOverlap) {
+            warningMessage = columnsNoOverlapMessage
         // Heuristically, this means that the sector is the filter which empties the search.
-        } else if (weightName !== 'all') {
-            smartPlot = sectorNoResultMessage
+        } else if (graphCommons.weightName !== 'all') {
+            warningMessage = sectorNoResultMessage
         // A more general message that does not hint that the sector is the issue
         } else {
-            smartPlot = noResultDefaultMessage
+            warningMessage = noResultDefaultMessage
         }
-    } else if (y) {
-        const visibleData = graphData as BubbleGraphSerie[]
-        smartPlot = (
-            <BubblePlot
-                data={visibleData}
-                xTitle={`${x.englishDescription} / ${x.questionHebrewDescription}`}
-                yTitle={`${y.englishDescription} / ${y.questionHebrewDescription}`}
-                hiddenAnswers={hiddenAnswers}
-                onXAnswerClick={handleXAnswerClick}
-            />
-        )
-    } else {
-        const visibleData = graphData as BarGraphDatum[]
-        smartPlot = (
-            <BarPlot
-                data={visibleData}
-                xTitle={`${x.englishDescription} / ${x.questionHebrewDescription}`}
-                yTitle='Share of respondents'
-            />
-        )
+    } 
+    
+    const graphHeaderProps = {
+        surveyMeta,
+        numOfEffectiveResponses,
+        graphCommons,
     }
 
     return (
         <div className='graph-container'>
-            <div className='graph-header'>
-                {toggleButton}
-                {weightNameMenu}
-                {effectiveResponsesIndicator}
-            </div>
-            <div className='graph'>
+            <GraphHeader {...graphHeaderProps} />
+            <div id="graph" ref={graphRef}>
+                <ScreenshotButton exportGraph={exportGraph} exportButtonRef={exportButtonRef}  />
                 {smartPlot}
+                {warningMessage}
             </div>
+            <GraphFooter dataLink={surveyMeta.dataLink} />
         </div>
     )
 };
 
+export default SmartChart

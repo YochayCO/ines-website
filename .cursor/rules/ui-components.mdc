@@ -1,0 +1,182 @@
+---
+description: UI component and styling guidelines
+globs:
+alwaysApply: false
+---
+# UI Components and Styling Guidelines
+
+## Overview
+
+This project uses a combination of Material-UI (MUI) components and custom CSS styling to create a consistent and accessible user interface for the INES survey data visualization platform.
+
+## Technology Stack
+
+- **UI Library**: Material-UI (MUI) v6 with Emotion
+- **Icons**: Material-UI Icons
+- **Charts**: Nivo (bar, boxplot, heatmap)
+- **Styling**: CSS modules with custom classes
+- **Utilities**: classnames for conditional styling
+
+## Component Architecture
+
+### 1. Component Organization
+
+- **PascalCase** naming for all React components
+- Feature-based component grouping (e.g., `SmartChart/`, `QuestionSelect/`)
+- Each component folder contains:
+  - Main component file (`ComponentName.tsx`)
+  - Associated CSS file (`ComponentName.css`)
+  - Related sub-components
+
+### 2. Component Structure Pattern
+
+```typescript
+// Standard component structure
+import { ReactNode } from 'react';
+import { MUIComponent } from '@mui/material';
+import './ComponentName.css';
+
+interface ComponentNameProps {
+    // Props with clear types
+    children?: ReactNode;
+    // ... other props
+}
+
+const ComponentName = ({ children, ...props }: ComponentNameProps) => {
+    // Component logic
+    
+    return (
+        <div className="component-container">
+            {/* Component JSX */}
+        </div>
+    );
+};
+
+export default ComponentName;
+```
+
+## Material-UI Usage Guidelines
+
+### 1. Core MUI Components
+
+**Layout & Structure:**
+- `Box` - For layout containers with MUI styling props
+- `Container` - For responsive content containers
+- `Grid` - For responsive grid layouts
+
+**Form Components:**
+- `TextField` - For text inputs
+- `Autocomplete` - For searchable dropdowns
+- `Switch` - For toggle controls
+- `ToggleButtonGroup` / `ToggleButton` - For grouped options
+- `Slider` - For choosing a range of values
+
+**Feedback & Navigation:**
+- `IconButton` - For icon-based actions
+- `Badge` - For notification indicators
+- `Popover` - For floating menus
+- `Button` - For primary actions
+
+### 2. MUI Styling Patterns
+
+**Component Styling:**
+```typescript
+<IconButton
+    color='primary'
+    onClick={handleClick}
+    title="Action description"
+>
+    <TuneIcon />
+</IconButton>
+```
+
+## Custom CSS Guidelines
+
+### 1. CSS File Organization
+
+- One CSS file per component folder
+- Use descriptive class names with kebab-case
+- Group related styles together
+
+### 2. CSS Naming Conventions
+
+```css
+/* Component */
+.component-name {
+    /* Base styles */
+}
+
+/* Component container */
+.component-name_container {
+    /* Container styles */
+}
+
+/* Sub-elements */
+.component-name__element {
+    /* Element styles */
+}
+
+/* Modifiers */
+.component-name--modifier {
+    /* Variant styles */
+}
+```
+
+### 3. Color Palette
+
+**Primary Colors:**
+- Primary blue: MUI default (`color="primary"`)
+- Background: `antiquewhite` for headers
+- Border: `#969696` for containers
+
+**Semantic Colors:**
+- Demography questions: `rgba(250, 235, 215, 1)` (antiquewhite)
+- Warning backgrounds: `#fadcd7` (light red)
+- Text secondary: `rgba(0, 0, 0, 0.6)`
+
+### 4. Spacing & Layout
+
+**Margins & Padding:**
+- Container margins: `30px`
+- Header padding: `12px`
+- Component gaps: `16px`
+- Small spacing: `6px`, `8px`
+
+**Border Radius:**
+- Large containers: `16px`
+- Small elements: `20px`
+- Buttons: Default MUI radius
+
+
+## Best Practices
+
+### Performance Optimization
+
+- Use `useMemo` for expensive computations
+- Implement proper dependency arrays in hooks
+- Avoid unnecessary re-renders
+
+
+### Conditional Styling
+
+```typescript
+import cx from 'classnames';
+
+const className = cx(
+    'base-class',
+    {
+        'conditional-class': condition,
+        'another-class': anotherCondition
+    }
+);
+```
+
+
+## When adding new components
+
+1. **Start with MUI components and existing components from the project** when possible
+2. **Follow existing naming conventions**
+6. **Never use `sx` syntax in this project**
+3. **Use established color and spacing patterns**
+4. **Implement proper TypeScript interfaces**
+5. **Add appropriate accessibility attributes**

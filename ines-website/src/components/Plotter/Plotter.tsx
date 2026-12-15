@@ -1,43 +1,29 @@
-import { useEffect, useState } from 'react'
-
-import SurveyOptions from '../../assets/surveyOptions.json'
-import { Survey } from '../../types/survey';
-import { fetchSurvey } from '../../utils/survey'
-import CustomSelect from '../CustomSelect/CustomSelect'
-import InnerPlotter from './InnerPlotter';
+import { useState } from 'react'
+import { ToggleButton, ToggleButtonGroup, Box } from '@mui/material';
+import SingleSurveyPlotter from '../SingleSurveyPlotter/SingleSurveyPlotter';
+import MultiSurveyPlotter from '../MultiSurveyPlotter/MultiSurveyPlotter';
 
 import './Plotter.css'
 
 function Plotter() {
-  const [surveyId, setSurveyId] = useState<string>('')
-  const [survey, setSurvey] = useState<Survey | null>(null)
-  
-  async function updateSurvey (surveyId: string) {
-    if (!surveyId) {
-      setSurvey(null)
-      return
-    }
+  const [view, setView] = useState<'single' | 'multi'>('single');
+  const isProduction = window.location.href.startsWith('https://socsci5.tau.ac.il/playground');
 
-    const survey = await fetchSurvey(surveyId)
-    setSurvey(survey)
-  }
-
-  useEffect(() => {
-    updateSurvey(surveyId)
-  }, [surveyId])
-
-  const surveyItems = SurveyOptions.map(({ id, title }) => ({ value: id, label: title }))
-  
   return (
-    <>
-      <CustomSelect 
-        inputLabel='Select survey'
-        value={surveyId}
-        onChange={setSurveyId}
-        options={surveyItems}
-      />
-      {!!survey && <InnerPlotter survey={survey} />}
-    </>
+    <Box>
+      <Box className="plotter_toggle-group_container">
+        {!isProduction && <ToggleButtonGroup
+          value={view}
+          exclusive
+          onChange={(_e, val) => val && setView(val)}
+          aria-label="plotter view toggle"
+        >
+          <ToggleButton value="single">Single year graph</ToggleButton>
+            <ToggleButton value="multi">Multi-year graph</ToggleButton>
+        </ToggleButtonGroup>}
+      </Box>
+      {view === 'single' ? <SingleSurveyPlotter /> : <MultiSurveyPlotter />}
+    </Box>
   )
 }
 

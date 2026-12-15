@@ -3,12 +3,9 @@ export type QuestionType = "demography" | "category";
 export interface QuestionItem {
     id: string;
     questionHebrewDescription: string;
-    englishDescription: string
+    englishDescription: string | null
     questionSurveyId: string;
     type: QuestionType;
-}
-
-export interface QuestionItemOption extends QuestionItem {
     disabled?: boolean;
 }
 
@@ -16,9 +13,9 @@ export type WeightName = 'all' | 'arabs' | 'jews'
 
 export interface SurveyMetaBase {
     id: string;
+    dataLink: string;
     weights?: Record<WeightName, string>;
     sectorFieldName?: string;
-    hiddenQuestionItems?: string[];
 }
 
 export interface SurveyMeta extends SurveyMetaBase {

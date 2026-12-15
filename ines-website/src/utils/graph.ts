@@ -7,12 +7,19 @@ import {
 } from '../types/graph'
 import { SurveyRow, WeightName } from '../types/survey'
 
-function getRateAndLabel (ans: string): string[] {
+export function getRateAndLabel (ans: string): string[] {
   return ans.replace(/[\s\u200B\u200E\u200F\u202A-\u202E]+/g, ' ').split('. ') 
 }
 
-export function getAnswerFromLabel(graphData: BubbleGraphSerie[], label: string): string | undefined {
+export function getAnswerFromXLabel(graphData: BubbleGraphSerie[], label: string): string | undefined {
   const answers = graphData[0].data.map((d: BubbleGraphDatum) => d.origX)
+  const ans = answers.find(ans => getLabel(ans) === label)
+
+  return ans
+}
+
+export function getAnswerFromYLabel(graphData: BubbleGraphSerie[], label: string): string | undefined {
+  const answers = graphData.map((serie) => serie.origId)
   const ans = answers.find(ans => getLabel(ans) === label)
 
   return ans
@@ -57,24 +64,21 @@ export function getNormalValues(answers: string[]): string[] {
   return answers.filter((ans) => rates.includes(Number(getRate(ans)))) 
 }
 
-export function getWeight ({ row, weightName, surveyWeights, isHidden, sectorFieldName }: { 
+export function getWeight ({ row, weightName, surveyWeights, sectorFieldName }: { 
   row: SurveyRow;
   weightName: WeightName;
   surveyWeights?: Record<WeightName, string>;
-  isHidden?: boolean;
   sectorFieldName?: string;
 }) {
   const weightKey = surveyWeights?.[weightName]
-  if (isHidden) return 0
   if (!weightKey) return 1
-  if (!sectorFieldName) return Number(row[weightKey])
+  if (!sectorFieldName || weightName === 'all') return Number(row[weightKey]) // If sector does not exist or matter - just use the weight
 
-  const sectorSingular = weightKey.slice(0, -1) // jew | arab
+  const sectorSingular = weightName.slice(0, -1) // jew | arab
   const sectorAns = row[sectorFieldName].toLowerCase() // 1. jewish | 2. arab
   const isWrongSector = sectorAns.indexOf(sectorSingular) === -1 // jewish.includes(arab) ==> wrong
-
-  // if sector is partial and wrong sector: weight = 0
-  if (['jews', 'arabs'].includes(weightKey) && isWrongSector) return 0
+  
+  if (isWrongSector) return 0
 
   return Number(row[weightKey])
 }

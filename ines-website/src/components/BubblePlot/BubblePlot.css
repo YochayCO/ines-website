@@ -9,3 +9,25 @@
     padding: 8px 16px;
     border-radius: 12px;
 }
+
+/* Together with nivo's colors - gives a good result */
+[data-testid*="cell."] > circle {
+    fill-opacity: 0.5;
+}
+[data-testid*="cell.Totals"] > circle {
+    fill: rgb(0, 128, 0);
+}
+
+/* Totals line style */
+.bubbleplot-container g:last-child > rect {
+    fill: #1515ad;
+    height: 1px;
+}
+
+.swap-axes-button-container {
+    display: inline-block;
+    position: absolute;
+    top: 100px;
+    left: 50px;
+    z-index: 1;
+}

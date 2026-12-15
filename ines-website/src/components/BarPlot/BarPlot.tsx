@@ -2,39 +2,63 @@ import { ComputedDatum, ResponsiveBar } from '@nivo/bar'
 import { BarGraphDatum } from '../../types/graph';
 import { RegularXTick } from '../AxisTick/AxisTick';
 import ClippedSvgText from '../ClippedSvgText/ClippedSvgText';
+import { getLabel } from '../../utils/graph';
 
 import './BarPlot.css'
 
 interface BarPlotProps { 
     data: BarGraphDatum[];
-    onBarClick?: (group: string) => void;
     xTitle: string;
     yTitle: string;
+    handleBarClick: (barKey: string) => void;
+    formattedLabel: (bar: ComputedDatum<BarGraphDatum>) => string;
 }
 
-export default function BarPlot({ data, onBarClick, xTitle, yTitle }: BarPlotProps) {
-    const handleBarClick = (bar: ComputedDatum<BarGraphDatum>) => {
-        onBarClick?.(bar.indexValue as string)
+export default function BarPlot({ data, xTitle, yTitle, handleBarClick, formattedLabel }: BarPlotProps) {
+    const handleLabelClick = (text: string) => {
+        handleBarClick(getLabel(text))
     }
-
-    const formattedLabel = (datum: ComputedDatum<BarGraphDatum>): string => {
-        return `${datum.formattedValue}%`
-    }
-
+    
     return (
         <div className='barplot-container'>
             <ResponsiveBar
                 data={data}
+                colorBy='id'
                 indexBy='group'
                 maxValue={100}
-                colorBy='id'
                 label={formattedLabel}
                 labelPosition='end'
                 labelOffset={10}
-                onClick={handleBarClick}
+                onClick={(computedBar) => handleBarClick(computedBar.indexValue as string)}
                 margin={{ top: 120, right: 160, bottom: 120, left: 90 }}
                 padding={0.12}
                 enableGridX
+                axisTop={{
+                    tickValues: [],
+                    legend: <ClippedSvgText className='axis-legend' text={xTitle} maxLength={90} />,
+                    legendPosition: 'start',
+                    legendOffset: -80,
+                }}
+                axisBottom={{
+                    tickSize: 5,
+                    tickPadding: 5,
+                    tickRotation: 20,
+                    renderTick: (tick) => <RegularXTick tick={tick} data={data} onClick={handleLabelClick} />,
+                }}
+                axisLeft={{
+                    tickSize: 5,
+                    tickPadding: 5,
+                    tickRotation: 0,
+                    legend: <tspan className='axis-legend'>{yTitle}<title>{yTitle}</title></tspan>,
+                    legendPosition: 'middle',
+                    legendOffset: -50,
+                    truncateTickAt: 0,
+                }}
+                tooltip={({ data }) => (
+                    <div className='tooltip'>
+                        <b>Number of responses</b>: {data.effectiveN}
+                    </div>
+                )}
                 defs={[
                     {
                         id: 'normal',
@@ -63,32 +87,6 @@ export default function BarPlot({ data, onBarClick, xTitle, yTitle }: BarPlotPro
                         id: 'special'
                     }
                 ]}
-                axisTop={{
-                    tickValues: [],
-                    legend: <ClippedSvgText className='axis-legend' text={xTitle} maxLength={90} />,
-                    legendPosition: 'start',
-                    legendOffset: -80,
-                }}
-                axisBottom={{
-                    tickSize: 5,
-                    tickPadding: 5,
-                    tickRotation: 20,
-                    renderTick: (tick) => RegularXTick(tick, data),
-                }}
-                axisLeft={{
-                    tickSize: 5,
-                    tickPadding: 5,
-                    tickRotation: 0,
-                    legend: <tspan className='axis-legend'>{yTitle}<title>{yTitle}</title></tspan>,
-                    legendPosition: 'middle',
-                    legendOffset: -50,
-                    truncateTickAt: 0,
-                }}
-                tooltip={({ data }) => (
-                    <div className='tooltip'>
-                        <b>Number of responses</b>: {data.effectiveN}
-                    </div>
-                )}
                 colors={{ scheme: 'category10' }}
                 borderWidth={2}
                 borderColor={{

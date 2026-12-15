@@ -33,7 +33,35 @@ And then to run the image:
 
 `docker run -d -p 80:80 ines-website-app:latest`
 
+Note: the production image loads its JS, CSS and survey data from `https://socsci5.tau.ac.il/playground/`,
+so running it locally does not show the code or data inside it. For a self-contained local image, build with
+`--build-arg VITE_BASE_URL=/`.
+
+## Tests
+
+Tests run with podman only (no Node.js needed on the host). From `ines-website`, in Git Bash:
+
+```
+./scripts/test-podman.sh          # unit tests (Vitest), then e2e tests (Playwright) against a fresh container
+./scripts/test-podman.sh unit     # unit tests only
+./scripts/test-podman.sh e2e      # e2e tests only
+./scripts/test-podman.sh serve    # build and run the self-contained image at http://localhost:8086
+./scripts/test-podman.sh stop     # remove the test container and network
+```
+
+- Unit tests (`src/**/*.test.ts`) cover the graph/survey utilities and check that every survey in
+  `surveyOptions.json` has matching metadata, question items and CSV columns (CSV checks are skipped for CSVs
+  missing from `public/surveys_data`, which is not in git).
+- E2E tests (`e2e/`) open every survey in the container, plot a chart and check the number of responses
+  against a count made straight from the served CSV, plus filters, bubble charts and axis swapping.
+  The HTML report is written to `playwright-report/`.
+
+With Node.js installed, `npm test` and `npm run test:e2e` (against `E2E_BASE_URL`, default `http://localhost:8085`) also work.
+
 ## Deploy on server
+
+> **Moving to a new server?** Follow [SERVER_MIGRATION.md](../SERVER_MIGRATION.md). The "Setup" notes below
+> describe the old CentOS 7 + Docker server and are kept for history.
 
 ### Setup
 
@@ -86,19 +114,18 @@ If `/playground` is changed in the future: look for it in the app and update it 
 
 In your local environment:
 ```
-docker build -t ines-website-app:latest .
-docker save -o ines-website-app.tar ines-website-app:latest
-scp ines-website-app.tar  yochayc@132.66.66.57:~
+./build.sh [version]   # Git Bash on Windows; uses podman (CONTAINER_ENGINE=docker for Docker)
 ```
+
 In the server:
 ```
-sudo docker stop ines-playground
-sudo docker rm ines-playground
-sudo docker rmi ines-website-app
-sudo docker load -i ines-website-app.tar 
-sudo docker run -d -p 8085:80 --name ines-playground ines-website-app:latest
-sudo docker ps
-sudo docker logs ines-playground
+./deploy.sh [version]
+```
+
+You can verify the app is running with:
+```
+sudo podman ps
+sudo podman logs ines-playground
 ```
 
 
@@ -106,7 +133,7 @@ sudo docker logs ines-playground
 
 *Our main inputs:*
 
-## INES working file (index file for all survey questions)
+### INES working file (index file for all survey questions)
 Lists all questions from all surveys by category (tab), where "דמוגרפיה" is demography and the rest are "real" questions
 
 For each question (row) and survey (column) the cell indicates what was the id of the question in that survey.
@@ -125,3 +152,8 @@ For each question (row) and survey (column) the cell indicates what was the id o
 - Weigths exist only in the last few surveys, and they start with either `w_` or `weight_` (for example `w_panel1` or `w_jews_panel1`). They're **hardcoded** using this heuristic **to each survey meta json.**
 
 - Special values are treated like any other value
+
+### build & deploy scripts
+
+`build.sh` is in the root directory
+`deploy.sh` is in the root directory of the server. It can be easily edited from `src/scripts/deploy.sh`

@@ -1,0 +1,4 @@
+.select-container {
+    width: calc(100% - 144px);
+    margin: 6px auto;
+}

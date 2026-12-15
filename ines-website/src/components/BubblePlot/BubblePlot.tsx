@@ -1,103 +1,122 @@
 import { PropertyAccessor } from '@nivo/core';
 import { ComputedCell, HeatMapDatum, ResponsiveHeatMap } from '@nivo/heatmap' 
 import { InheritedColorConfig } from '@nivo/colors'
-import { getAnswerFromLabel } from '../../utils/graph';
+
+import { QuestionAxis } from '../../hooks/useQuestionAxis';
 import { BubbleGraphDatum, BubbleGraphSerie } from '../../types/graph';
-import { CustomTick, RegularXTick, RegularYTick } from '../AxisTick/AxisTick';
+import { CustomXTick, CustomYTick, RegularXTick, RegularYTick } from '../AxisTick/AxisTick';
 import ClippedSvgText from '../ClippedSvgText/ClippedSvgText';
+import SwapAxesButton from '../SwapAxesButton/SwapAxesButton';
 
 import './BubblePlot.css'
 
 interface BubblePlotProps { 
-    data: BubbleGraphSerie[];
-    xTitle: string;
-    yTitle: string;
-    hiddenAnswers: string[];
-    onXAnswerClick: (ans: string) => void;
-}
-
-export default function BubblePlot({ data, xTitle, yTitle, hiddenAnswers, onXAnswerClick }: BubblePlotProps) {
-    const getLabel: PropertyAccessor<Omit<
+    graphData: BubbleGraphSerie[];
+    xAxis: QuestionAxis;
+    yAxis: QuestionAxis;
+    getLabel: PropertyAccessor<Omit<
         ComputedCell<HeatMapDatum & BubbleGraphDatum>, 
         "opacity" | "borderColor" | "label" | "labelTextColor" | "color"
-    >, string> = (d) => {
-        if (hiddenAnswers.includes(d.data.origX)) {
-            return ''
-        }
-        return d.formattedValue || ''
-    }
-    const getBorderColor: InheritedColorConfig<Omit<
+    >, string>;
+    getBorderColor: InheritedColorConfig<Omit<
         ComputedCell<HeatMapDatum & BubbleGraphDatum>,
         "borderColor"
-    >> = (d) => {
-        if (hiddenAnswers.includes(d.data.origX)) {
-            return 'none';
-        }
+    >>;
+    handleTickClick: (label: string, dimension: 'x' | 'y') => void;
+    isLabelDisabled: (label: string, dimension: 'x' | 'y') => boolean;
+}
 
-        return d.data.ansType === 'normal' ? 'none' : 'yellow';
-    };
-
-    const handleXTickClick = (label: string) => {
-        const ans = getAnswerFromLabel(data, label)
-        
-        if (!ans) return
-        // Avoid bug where there is no table (which is a useless case)
-        if (!hiddenAnswers.includes(ans) && data[0].data.length === hiddenAnswers.length + 1) return
-
-        onXAnswerClick(ans)
-    }
-
-    const isLabelHidden = (label: string) => {
-        const ans = getAnswerFromLabel(data, label)
-        return !!(ans && hiddenAnswers.includes(ans))
-    }
-
+export default function BubblePlot({ 
+    graphData,
+    xAxis,
+    yAxis,
+    getLabel,
+    getBorderColor,
+    handleTickClick,
+    isLabelDisabled,
+}: BubblePlotProps) {
     return (
         <div className='bubbleplot-container'>
+            <div className='swap-axes-button-container'>
+                <SwapAxesButton />
+            </div>
             <ResponsiveHeatMap
-                data={data}
-                sizeVariation={{ sizes: [0.5, 1]}}
+                data={graphData}
+                sizeVariation={{ sizes: [0.45, 0.9]}}
                 cellComponent='circle'
-                valueFormat={(num) => `${num}%`}
                 label={getLabel}
                 margin={{ top: 120, right: 300, bottom: 120, left: 90 }}
                 axisBottom={{
                     tickSize: 5,
                     tickPadding: 5,
                     tickRotation: 20,
-                    renderTick: (tick) => RegularXTick(tick, data)
+                    renderTick: (tick) => {
+                        // Records the spacing between ticks when it changes
+                        // TODO: Find a tactic that is react-friendly
+                        if (tick.tickIndex === 0) xAxis.setSpacing(tick.x * 2)
+                        return <RegularXTick tick={tick} data={graphData} />
+                    },
                 }}
                 axisRight={{
-                    renderTick: (tick) => RegularYTick(tick, data)
+                    renderTick: (tick) => {
+                        // Records the spacing between ticks when it changes
+                        if (tick.tickIndex === 0) yAxis.setSpacing(tick.y * 2)
+                        return <RegularYTick tick={tick} data={graphData} />
+                    },
                 }}
                 axisLeft={{
-                    legend: <ClippedSvgText className='axis-legend' text={yTitle} maxLength={60} />,
+                    legend: <ClippedSvgText className='axis-legend' text={yAxis.title} maxLength={60} />,
                     legendPosition: 'start',
                     legendOffset: -60,
-                    tickValues: [],
+                    renderTick: (tick) => (
+                        <CustomYTick
+                            tick={{
+                                ...tick,
+                                disabled: isLabelDisabled(tick.value, 'y'),
+                                handleClick: (tick) => handleTickClick(tick, 'y'),
+                            }}
+                        />
+                    ),
                 }}
                 axisTop={{
-                    renderTick: (tick) => CustomTick({ 
-                        ...tick, 
-                        isHidden: isLabelHidden(tick.value), 
-                        handleClick: handleXTickClick 
-                    }),
-                    legend: <ClippedSvgText className='axis-legend' text={xTitle} maxLength={90} />,
+                    legend: <ClippedSvgText className='axis-legend' text={xAxis.title} maxLength={90} />,
                     legendPosition: 'start',
                     legendOffset: -80,
+                    renderTick: (tick) => (
+                        <CustomXTick
+                            tick={{
+                                ...tick,
+                                disabled: isLabelDisabled(tick.value, 'x'),
+                                handleClick: (tick) => handleTickClick(tick, 'x'),
+                            }}
+                        />
+                    ),
                 }}
                 tooltip={({ cell }) => (
                     <div className='tooltip'>
+                        {cell.data.ansType === 'total' && <b>Total of </b>}
                         <b>X Answer</b>: {cell.data.origX}
-                        <br/>
-                        <b>Y Answer</b>: {cell.data.origId}
+                        {cell.data.ansType !== 'total' && (
+                            <>
+                                <br/>
+                                <b>Y Answer</b>: {cell.data.origId}
+                            </>
+                        )}
                     </div>
                 )}
-                colors={{ type: 'diverging', scheme: 'blues', divergeAt: 1 }}
+                colors={{ type: 'diverging', scheme: 'blues', divergeAt: 0.2 }}
                 borderColor={getBorderColor}
                 borderWidth={2}
                 labelTextColor={'black'}
                 motionConfig="stiff"
+                legends={[{
+                    anchor: 'bottom',
+                    translateY: -yAxis.spacing,
+                    length: xAxis.spacing * graphData[0].data.length,
+                    thickness: 0,
+                    direction: 'row',
+                    ticks: [],
+                }]}
             />
         </div>
     );
