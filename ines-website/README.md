@@ -60,6 +60,9 @@ With Node.js installed, `npm test` and `npm run test:e2e` (against `E2E_BASE_URL
 
 ## Deploy on server
 
+> **Moving to a new server?** Follow [SERVER_MIGRATION.md](../SERVER_MIGRATION.md). The "Setup" notes below
+> describe the old CentOS 7 + Docker server and are kept for history.
+
 ### Setup
 
 The server is based on a deprecated version of centos (centos7) and it has firewalls which prevent downloading docker normally. 
@@ -111,7 +114,7 @@ If `/playground` is changed in the future: look for it in the app and update it 
 
 In your local environment:
 ```
-sudo ./build.sh [version]
+./build.sh [version]   # Git Bash on Windows; uses podman (CONTAINER_ENGINE=docker for Docker)
 ```
 
 In the server:
@@ -121,8 +124,8 @@ In the server:
 
 You can verify the app is running with:
 ```
-sudo docker ps
-sudo docker logs ines-playground
+sudo podman ps
+sudo podman logs ines-playground
 ```
 
 
